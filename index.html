@@ -296,7 +296,8 @@ function tok(t){const m=String(t).trim().match(/^(\S+)(?:\s+(\d*\.?\d+))?$/);ret
 const R8='D.DU.UDU';
 const SONGS=[
 {id:'hotel',titulo:'Hotel California',artista:'Eagles',tonalidad:'Si menor (con cejilla 2)',cejilla:2,bpm:74,estilo:'Arpegio y rasgueo',
- patron:['p','i','m','i','a','i','m','i'],rasgueo:'D.DU.UDU',
+ patron:['p','i','m','i','a','i','m','i'],rasgueo:'D.D.D..U',rasgueos:{'Estrofa':'D.D.D..U','Coro':'D.D.D.DU'},
+ fuente:'Rasgueo de estrofa y coro según la lección de Lauren Bateman (laurenbateman.com).',
  secciones:[
   {nombre:'Intro',acordes:['Am','E7','G','D','F','C','Dm','E7','Am','E7','G','D','F','C','Dm','E7']},
   {nombre:'Estrofa',acordes:['Am','E7','G','D','F','C','Dm','E7','Am','E7','G','D','F','C','Dm','E7']},
@@ -332,7 +333,7 @@ const SONGS=[
  estilos:'Silvio la toca toda con arpegio: es la mejor canción para practicarlo. Si quieres, la Estrofa B también queda bien con un rasgueo suave.',
  consejo:'El intro original de Silvio es un arpegio en el traste 10; aquí va simplificado con Re menor. Fa# (F#), Si menor (Bm) y Fa menor (Fm) llevan cejilla: al principio toca solo el bajo con el pulgar y sigue.'},
 {id:'conozco',titulo:'Te conozco',artista:'Ricardo Arjona',tonalidad:'La mayor',cejilla:0,bpm:76,estilo:'Balada',aprox:true,
- patron:['p','i','m','i','p2','i','m','i'],rasgueo:'D.DUDUDU',
+ patron:['p','p2','i','p2','p','p2','i','p2'],rasgueo:'D.DU.UDU',
  secciones:[
   {nombre:'Intro',acordes:['A','E','F#m','E','D','C#7','F#m 2']},
   {nombre:'Estrofa',acordes:['A','E','F#m','C#m','D','C#m','Bm','E']},
@@ -425,7 +426,8 @@ function curPattern(){
  if(st.pat==='cancion'&&Array.isArray(st.song.patron)&&st.song.patron.length)return st.song.patron;
  return (PRESETS.find(p=>p.id===st.pat)||PRESETS[0]).t;
 }
-const strumPat=()=>/^[DU.]{4,16}$/.test(st.song.rasgueo||'')?st.song.rasgueo:R8;
+const okR=p=>/^[DU.]{4,16}$/.test(p||'');
+const strumPat=sec=>{const r=(st.song.rasgueos||{})[sec];return okR(r)?r:okR(st.song.rasgueo)?st.song.rasgueo:R8};
 function dig(n){return fretsFor(n,(st.song.digitaciones||{})[n])}
 const noteKey=()=>'gtr-note:'+(st.song.titulo||'')+':'+st.part;
 
@@ -480,9 +482,9 @@ function setChord(c){if(st.chord===c)return;st.chord=c;drawNeck();
 new ResizeObserver(()=>{if($('neck').clientWidth!==neckW)drawNeck()}).observe($('neckBox'));
 
 // ---------- Pintar ----------
-function renderBeats(m){
- beatsMode=m;
- $('beats').innerHTML=(m==='rasgueo'?strumPat().split('').map(c=>`<span class="${c==='D'?'d':c==='U'?'u':'x'}">${c==='D'?'↓':c==='U'?'↑':'×'}</span>`):curPattern().map(t=>`<span class="f-${esc(t[0])}">${esc(t)}</span>`)).join('');
+function renderBeats(m,sec){
+ beatsMode=m+'|'+(m==='rasgueo'?strumPat(sec):'');
+ $('beats').innerHTML=(m==='rasgueo'?strumPat(sec).split('').map(c=>`<span class="${c==='D'?'d':c==='U'?'u':'x'}">${c==='D'?'↓':c==='U'?'↑':'×'}</span>`):curPattern().map(t=>`<span class="f-${esc(t[0])}">${esc(t)}</span>`)).join('');
 }
 let beatsMode='';
 function renderParts(){
@@ -501,7 +503,7 @@ function renderMode(){
  if(st.mode==='auto'&&!hasModos())st.mode='arpegio';
  $('autoBtn').hidden=!hasModos();
  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===st.mode));
- const f=FL[0];renderBeats(f?f.m:(st.mode==='rasgueo'?'rasgueo':'arpegio'));
+ const f=FL.find(x=>x.m===(st.mode==='auto'?x.m:st.mode))||FL[0];renderBeats(f?f.m:(st.mode==='rasgueo'?'rasgueo':'arpegio'),f&&f.sec);
 }
 function renderPat(){
  const sp=st.song.patron,opts=[];
@@ -533,17 +535,17 @@ function idle(){
 // ---------- Reproductor ----------
 let EV=[],evPos=0,t0=0,tick=null,uiT=[],playing=false;
 function build(fromFi){
- const pat=curPattern(),sp=strumPat(),dur=60/st.bpm/2,ev=[];let t=0;
+ const pat=curPattern(),dur=60/st.bpm/2,ev=[];let t=0;
  FL.forEach((x,fi)=>{if(fi<(fromFi||0))return;
-  const fr=dig(x.c),stp=x.m==='rasgueo'?sp.length:pat.length,n=Math.max(1,Math.round(stp*x.b));
-  for(let k=0;k<n;k++){ev.push({t,fr,k:k%stp,m:x.m,fi,first:k===0});t+=dur}
+  const fr=dig(x.c),stp=x.m==='rasgueo'?strumPat(x.sec).length:pat.length,n=Math.max(1,Math.round(stp*x.b));
+  for(let k=0;k<n;k++){ev.push({t,fr,k:k%stp,m:x.m,sec:x.sec,fi,first:k===0});t+=dur}
  });
  return {ev,end:t};
 }
 function notesOf(e){
  if(!e.fr)return [];
  if(e.m==='rasgueo'){
-  const c=strumPat()[e.k];if(c!=='D'&&c!=='U')return [];
+  const c=strumPat(e.sec)[e.k];if(c!=='D'&&c!=='U')return [];
   const on=e.fr.map((f,i)=>f>=0?i:-1).filter(i=>i>=0);
   return (c==='D'?on:on.filter(i=>i>=2).reverse()).map((s,j)=>({s,fret:e.fr[s],d:j*(c==='D'?.014:.011),v:(c==='D'?.42:.3)*(e.k===0?1.15:1)}));
  }
@@ -556,7 +558,7 @@ function schedule(e,when){
 }
 function ui(e,endT){
  const x=FL[e.fi];
- if(beatsMode!==e.m)renderBeats(e.m);
+ if(beatsMode!==e.m+'|'+(e.m==='rasgueo'?strumPat(e.sec):''))renderBeats(e.m,e.sec);
  document.querySelectorAll('#beats span').forEach((b,i)=>b.classList.toggle('hit',i===e.k));
  if(e.first){
   setChord(x.c);
