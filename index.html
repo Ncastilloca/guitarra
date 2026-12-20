@@ -55,12 +55,22 @@ button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12p
 </header>
 
 <style>
-.stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:0 12px;gap:4px}
+.stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:0 12px;gap:4px}
+.patg{display:grid;gap:2px 0;background:var(--panel);border-radius:14px;padding:6px 8px 4px}
+.patg .lb{font-size:11px;color:var(--soft);padding-right:6px;align-self:center;white-space:nowrap}
+.patg .c{height:20px;position:relative;display:grid;place-items:center;border-radius:6px}
+.patg .c::before{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;background:#4a527f}
+.patg .c.now{background:rgba(255,138,61,.28)}
+.patg .pd{position:relative;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font:900 11px Nunito;color:#12172b;font-style:normal}
+.patg .bar{position:relative;width:6px;height:16px;border-radius:3px}
+.patg .hd{font-size:15px;font-weight:900;text-align:center;line-height:1.2}
+.patg .hd.now{color:var(--acc)}
+.pd.f-p{background:var(--p)}.pd.f-i{background:var(--i)}.pd.f-m{background:var(--m)}.pd.f-a{background:var(--a)}
 .nowline{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--soft);gap:8px}
 .rep{min-height:32px;padding:0 10px;border-radius:99px;background:var(--panel);font-size:13px;font-weight:700;color:var(--soft)}
 .rep.on{background:var(--mint);color:#0d2a20}
-#neckBox{position:relative;display:grid;align-items:center}
-#neck{width:100%;height:100%;max-height:250px;display:block}
+#neckBox{position:relative;display:grid;align-items:center;min-height:120px}
+#neck{width:100%;height:100%;max-height:200px;display:block}
 .str{transition:stroke .15s}
 .str.hit{stroke:var(--acc);filter:drop-shadow(0 0 4px var(--acc))}
 .rh{opacity:0;transition:opacity .4s}
@@ -77,6 +87,7 @@ button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12p
 <main class="stage">
  <div class="nowline"><span id="nowSec">Toca ▶ para empezar</span><button class="rep" id="repBtn">Repetir parte</button></div>
  <div id="neckBox"><svg id="neck" aria-label="Mástil de la guitarra"></svg></div>
+ <div class="patg" id="patg" aria-label="Orden de las cuerdas"></div>
  <div class="nowc"><b id="nowChord"></b><span id="nowEs"></span><span id="nowNext"></span></div>
 </main>
 
@@ -443,7 +454,7 @@ function flatList(){
 const SN=['Mi','La','Re','Sol','Si','Mi'];
 let neckW=0;
 function drawNeck(){
- const svg=$('neck'),W=svg.clientWidth||360,H=Math.max(170,Math.min(250,svg.clientHeight||200));neckW=W;
+ const svg=$('neck'),W=svg.clientWidth||360,H=Math.max(110,Math.min(200,svg.clientHeight||170));neckW=W;
  const fr=st.chord?dig(st.chord):null;
  const L=64,R=52,T=18,B=18,sp=(H-T-B)/5,nF=5;
  const on=fr?fr.filter(f=>f>0):[],mx=Math.max(0,...on),base=mx>5?Math.min(...on):1;
@@ -477,12 +488,31 @@ function hit(s,finger){
  const d=$('fd'+s);if(d){d.classList.remove('pulse');void d.getBBox;d.classList.add('pulse')}
  const r=$('rh'+s);if(r&&finger){r.querySelector('circle').setAttribute('fill',FC[finger]||'#fff');r.querySelector('text').textContent=finger;r.classList.add('show');clearTimeout(r._t);r._t=setTimeout(()=>r.classList.remove('show'),60)}
 }
-function setChord(c){if(st.chord===c)return;st.chord=c;drawNeck();
+function setChord(c){if(st.chord===c)return;st.chord=c;drawNeck();renderPatGrid();
  $('nowChord').textContent=c||'';$('nowEs').textContent=c?esName(c):''}
-new ResizeObserver(()=>{if($('neck').clientWidth!==neckW)drawNeck()}).observe($('neckBox'));
+let neckH=0;new ResizeObserver(()=>{const n=$('neck');if(n.clientWidth!==neckW||n.clientHeight!==neckH){neckH=n.clientHeight;drawNeck()}}).observe($('neckBox'));
 
+
+// cuadrícula fija: qué cuerda y con qué dedo, en orden
+function renderPatGrid(){
+ const el=$('patg');if(!el)return;const fr=st.chord?dig(st.chord):null;
+ const ras=curM==='rasgueo',steps=ras?strumPat(curSec).split(''):curPattern();
+ el.style.gridTemplateColumns=`auto repeat(${steps.length},minmax(0,1fr))`;
+ let h='<div class="lb"></div>'+steps.map((t,k)=>`<div class="hd" data-k="${k}">${ras?(t==='D'?'↓':t==='U'?'↑':'·'):k+1}</div>`).join('');
+ const on=fr?fr.map((f,i)=>f>=0?i:-1).filter(i=>i>=0):[];
+ for(let s=0;s<6;s++){
+  h+=`<div class="lb">${6-s}ª ${SN[s]}</div>`;
+  steps.forEach((t,k)=>{let cell='';
+   if(fr){if(ras){if((t==='D'&&on.includes(s))||(t==='U'&&s>=2&&on.includes(s)))cell=`<i class="bar" style="background:${t==='D'?'#f4f1e8':'#5ee0b5'}"></i>`}
+    else{const n=stepNotes(t,fr).find(x=>x.s===s);if(n)cell=`<i class="pd f-${n.f}">${n.f}</i>`}}
+   h+=`<div class="c" data-k="${k}">${cell}</div>`});
+ }
+ el.innerHTML=h;
+}
 // ---------- Pintar ----------
+let curM='arpegio',curSec='';
 function renderBeats(m,sec){
+ curM=m;curSec=sec;renderPatGrid();
  beatsMode=m+'|'+(m==='rasgueo'?strumPat(sec):'');
  $('beats').innerHTML=(m==='rasgueo'?strumPat(sec).split('').map(c=>`<span class="${c==='D'?'d':c==='U'?'u':'x'}">${c==='D'?'↓':c==='U'?'↑':'×'}</span>`):curPattern().map(t=>`<span class="f-${esc(t[0])}">${esc(t)}</span>`)).join('');
 }
@@ -560,6 +590,7 @@ function ui(e,endT){
  const x=FL[e.fi];
  if(beatsMode!==e.m+'|'+(e.m==='rasgueo'?strumPat(e.sec):''))renderBeats(e.m,e.sec);
  document.querySelectorAll('#beats span').forEach((b,i)=>b.classList.toggle('hit',i===e.k));
+ document.querySelectorAll('#patg [data-k]').forEach(c=>c.classList.toggle('now',+c.dataset.k===e.k));
  if(e.first){
   setChord(x.c);
   $('nowSec').textContent=x.sec+' · '+(e.m==='rasgueo'?'Rasgueo':'Arpegio');
@@ -574,7 +605,7 @@ function ui(e,endT){
 function stop(){
  playing=false;clearInterval(tick);tick=null;uiT.forEach(clearTimeout);uiT=[];EV=[];
  if(ctx){SRCS.forEach(x=>{try{if(x._t>ctx.currentTime)x.stop()}catch(e){}});Object.values(RING).forEach(g=>g.gain.setTargetAtTime(0,ctx.currentTime,.05))}
- document.querySelectorAll('#beats .hit').forEach(b=>b.classList.remove('hit'));
+ document.querySelectorAll('#beats .hit,#patg .now').forEach(b=>b.classList.remove('hit','now'));
  $('playBtn').textContent='▶';$('playBtn').setAttribute('aria-label','Tocar');
 }
 function play(fromFi){
