@@ -7,8 +7,8 @@
 <meta name="claude:search" content="Una app de una sola pantalla para aprender canciones en guitarra: en el centro un mástil de guitarra muestra dónde van los dedos y qué cuerdas suenan, arriba se iluminan las flechas del rasgueo o los dedos del arpegio, y abajo avanzan los acordes de la canción. Se puede escoger la parte de la canción, la velocidad y el estilo. Parecido a los tutoriales de guitarra de TikTok o a una app de acordes.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#12172b">
-<link rel="apple-touch-icon" href="icono.png">
-<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono-v2.png">
+<link rel="icon" href="icono-v2.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -295,8 +295,19 @@ function tok(t){const m=String(t).trim().match(/^(\S+)(?:\s+(\d*\.?\d+))?$/);ret
 // ---------- Canciones listas ----------
 const R8='D.DU.UDU';
 const SONGS=[
+{id:'hotel',titulo:'Hotel California',artista:'Eagles',tonalidad:'Si menor (con cejilla 2)',cejilla:2,bpm:74,estilo:'Arpegio y rasgueo',
+ patron:['p','i','m','i','a','i','m','i'],rasgueo:'D.DU.UDU',
+ secciones:[
+  {nombre:'Intro',acordes:['Am','E7','G','D','F','C','Dm','E7','Am','E7','G','D','F','C','Dm','E7']},
+  {nombre:'Estrofa',acordes:['Am','E7','G','D','F','C','Dm','E7','Am','E7','G','D','F','C','Dm','E7']},
+  {nombre:'Coro',acordes:['F','C','E7','Am','F','C','Dm','E7']},
+  {nombre:'Solo final',acordes:['Am','E7','G','D','F','C','Dm','E7','Am','E7','G','D','F','C','Dm','E7','Am 2']}],
+ estructura:['Intro','Estrofa','Coro','Estrofa','Coro','Estrofa','Coro','Solo final'],
+ modos:['arpegio','arpegio','rasgueo','rasgueo','rasgueo','rasgueo','rasgueo','arpegio'],
+ estilos:'El intro y la primera estrofa van con arpegio suave, como en el disco. Desde el primer coro, rasgueo. El solo final vuelve al arpegio. Toda con rasgueo también suena bien para empezar.',
+ consejo:'Pon la cejilla (capo) en el traste 2 y suena igual que el disco de Eagles. Son siempre los mismos 8 acordes: La menor, Mi7, Sol, Re, Fa, Do, Re menor y Mi7. El único difícil es el Fa (F): si no te sale con cejilla, tócalo en las 4 cuerdas finas (xx3211).'},
 {id:'ati',titulo:'A ti',artista:'Ricardo Arjona',tonalidad:'Do mayor',cejilla:0,bpm:72,estilo:'Balada',
- patron:['p','i','m','a','p2','a','m','i'],rasgueo:R8,
+ patron:['p','i','m','a','p2','a','m','i'],rasgueo:'D...D.DU',
  secciones:[
   {nombre:'Intro',acordes:['C','F','C','F']},
   {nombre:'Estrofa 1',acordes:['C','G','Am 2','F','G','C','Em','Am 2','F','G','C','Em','F 2','C','G','F 2','C 2']},
@@ -310,7 +321,7 @@ const SONGS=[
  estilos:'Empieza suave con arpegio (intro, primera estrofa y puente). Desde la segunda estrofa la canción sube: ahí va rasgueo. Vuelve al arpegio en el intro del medio y en el final. Toda con arpegio también queda bonita.',
  consejo:'Casi toda la canción usa Do, Sol, La menor y Fa. El Fa (F) es el difícil: si no te sale con cejilla, ponlo solo en las 4 cuerdas finas (xx3211). El Mi (E) aparece poco: prepáralo antes.'},
 {id:'ojala',titulo:'Ojalá',artista:'Silvio Rodríguez',tonalidad:'Re menor',cejilla:0,bpm:84,estilo:'Arpegio',
- patron:['p','i','m','a','p2','a','m','i'],
+ rasgueo:'D.D.DUDU',patron:['p','i','m','a','p2','a','m','i'],
  secciones:[
   {nombre:'Intro',acordes:['Dm 2','Dm 2']},
   {nombre:'Estrofa A',acordes:['Dm 2','C','Dm','Em','A','D','A','Bm 2','A','G','F#','Bm','Dm','A#7','A','Dm']},
@@ -321,7 +332,7 @@ const SONGS=[
  estilos:'Silvio la toca toda con arpegio: es la mejor canción para practicarlo. Si quieres, la Estrofa B también queda bien con un rasgueo suave.',
  consejo:'El intro original de Silvio es un arpegio en el traste 10; aquí va simplificado con Re menor. Fa# (F#), Si menor (Bm) y Fa menor (Fm) llevan cejilla: al principio toca solo el bajo con el pulgar y sigue.'},
 {id:'conozco',titulo:'Te conozco',artista:'Ricardo Arjona',tonalidad:'La mayor',cejilla:0,bpm:76,estilo:'Balada',aprox:true,
- patron:['p','i','m','i','p2','i','m','i'],rasgueo:R8,
+ patron:['p','i','m','i','p2','i','m','i'],rasgueo:'D.DUDUDU',
  secciones:[
   {nombre:'Intro',acordes:['A','E','F#m','E','D','C#7','F#m 2']},
   {nombre:'Estrofa',acordes:['A','E','F#m','C#m','D','C#m','Bm','E']},
@@ -331,7 +342,7 @@ const SONGS=[
  estilos:'Intro y primeras vueltas con arpegio suave. Cuando la canción crece, pasa a rasgueo, y termina con arpegio. Se puede tocar toda con rasgueo si estás empezando.',
  consejo:'Versión simplificada: la estrofa da vueltas sobre los mismos 8 acordes toda la canción. Fa# menor (F#m), Do# menor (C#m) y Si menor (Bm) llevan cejilla; son los que más vas a practicar.'},
 {id:'taxi',titulo:'Historia de taxi',artista:'Ricardo Arjona',tonalidad:'Re menor',cejilla:0,bpm:104,estilo:'Rasgueo',
- patron:['p','i','m','i','p2','i','m','i'],rasgueo:R8,
+ patron:['p','i','m','i','p2','i','m','i'],rasgueo:'DU.UDUDU',
  secciones:[
   {nombre:'Intro',acordes:['Dm','C','Dm','G','Dm','C','Dm','G']},
   {nombre:'Estrofa',acordes:['Dm','C','A#','Dm','C 2','A#','Dm','Dm','C','A#','Dm']},
@@ -341,7 +352,7 @@ const SONGS=[
  estilos:'Es una canción de rasgueo con ritmo. Solo el intro va punteado (arpegio). Para empezar, puedes tocarla toda con rasgueo.',
  consejo:'El original va más rápido (unos 147 golpes por minuto); aquí empieza más lento. Si bemol (Bb, que aquí sale como A#) lleva cejilla en el traste 1.'},
 {id:'serenata',titulo:'Pequeña serenata diurna',artista:'Silvio Rodríguez',tonalidad:'Mi menor',cejilla:0,bpm:80,estilo:'Arpegio',
- patron:['p','i','m','a','m','i'],
+ rasgueo:'D..UD.DU',patron:['p','i','m','a','m','i'],
  secciones:[
   {nombre:'Intro y estrofa',acordes:['Em','D#dim7','Ddim7','Bdim7','Am7','D/F#','Fdim7','Em','G/D','C','G/B','Am7','Am7/G','D/F#','B7','Em','Am7','B7']},
   {nombre:'Última estrofa',acordes:['Em','D#dim7','Ddim7','Bdim7','Am7','D/F#','Ddim7','Bdim7','Am7','D/F#','B7','Em','Am7','B7']},
