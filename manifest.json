@@ -1,0 +1,1 @@
+{"name": "Mi profe de guitarra", "short_name": "Guitarra", "start_url": "./", "display": "standalone", "background_color": "#12172b", "theme_color": "#12172b", "icons": [{"src": "icono.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
