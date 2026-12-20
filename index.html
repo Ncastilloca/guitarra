@@ -93,7 +93,7 @@ button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12p
 
 <style>
 .bottom{background:var(--panel);border-radius:22px 22px 0 0;padding:10px 0 12px}
-.tl{display:flex;gap:8px;padding:2px 12px 6px;scroll-snap-type:x proximity}
+.tl{display:flex;gap:8px;padding:2px 12px 6px;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .tc{flex:none;width:80px;padding:6px 4px 4px;border-radius:14px;background:var(--panel2);display:flex;flex-direction:column;align-items:center;gap:2px;scroll-snap-align:center;opacity:.7;border:2px solid transparent}
 .tc b{font-size:17px;font-weight:900;line-height:1}
 .tc svg{width:58px;height:auto;color:var(--ink)}
@@ -103,15 +103,16 @@ button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12p
 .tc .sec{font-size:10px;color:var(--mint);height:12px;white-space:nowrap;overflow:hidden;max-width:68px}
 .prog{height:4px;margin:2px 12px 10px;background:var(--line);border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--acc)}
-.transport{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:0 12px}
+.transport{display:grid;grid-template-columns:minmax(0,1fr) auto auto minmax(0,1.1fr);align-items:center;gap:8px;padding:0 10px}
 .seg{display:flex;flex-direction:column;gap:3px}
 .seg button{min-height:30px;border-radius:9px;font-size:13px;font-weight:800;color:var(--soft);background:var(--panel2);padding:0 8px}
 .seg button.on{background:var(--ink);color:var(--bg)}
-.play{width:76px;height:76px;border-radius:50%;background:var(--acc);color:#fff;font-size:30px;box-shadow:0 6px 22px rgba(255,138,61,.45)}
+.stopb{width:46px;height:46px;border-radius:50%;background:var(--panel2);color:var(--ink);font-size:18px}
+.play{width:68px;height:68px;border-radius:50%;background:var(--acc);color:#fff;font-size:30px;box-shadow:0 6px 22px rgba(255,138,61,.45)}
 .speed{display:flex;flex-direction:column;align-items:center;gap:2px}
-.speed div{display:flex;gap:6px;align-items:center}
-.speed button{width:44px;background:var(--panel2);font-size:22px;font-weight:900}
-.speed b{font-size:20px;font-weight:900;min-width:36px;text-align:center}
+.speed div{display:flex;gap:3px;align-items:center}
+.speed button{width:38px;min-height:40px;background:var(--panel2);font-size:22px;font-weight:900}
+.speed b{font-size:18px;font-weight:900;min-width:30px;text-align:center}
 .speed small{font-size:11px;color:var(--soft)}
 #status{font-size:13px;color:var(--acc);text-align:center;min-height:0;padding:0 12px}
 #status:empty{display:none}
@@ -121,10 +122,11 @@ button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12p
  <div class="prog"><i id="prog"></i></div>
  <div class="transport">
   <div class="seg" id="modeSeg">
-   <button type="button" data-mode="auto" id="autoBtn">Como la canción</button>
+   <button type="button" data-mode="auto" id="autoBtn">Original</button>
    <button type="button" data-mode="arpegio">Arpegio</button>
    <button type="button" data-mode="rasgueo">Rasgueo</button>
   </div>
+  <button class="stopb" id="stopBtn" aria-label="Parar y volver al principio">■</button>
   <button class="play" id="playBtn" aria-label="Tocar">▶</button>
   <div class="speed"><div><button id="slower" aria-label="Más lento">−</button><b id="bpmV">72</b><button id="faster" aria-label="Más rápido">+</button></div><small>velocidad</small></div>
  </div>
@@ -490,7 +492,8 @@ function hit(s,finger){
 }
 function setChord(c){if(st.chord===c)return;st.chord=c;drawNeck();renderPatGrid();
  $('nowChord').textContent=c||'';$('nowEs').textContent=c?esName(c):''}
-let neckH=0;new ResizeObserver(()=>{const n=$('neck');if(n.clientWidth!==neckW||n.clientHeight!==neckH){neckH=n.clientHeight;drawNeck()}}).observe($('neckBox'));
+let neckH=0;['pointerdown','touchstart','wheel'].forEach(ev=>$('tl').addEventListener(ev,()=>{userScroll=Date.now()+3000},{passive:true}));
+new ResizeObserver(()=>{const n=$('neck');if(n.clientWidth!==neckW||n.clientHeight!==neckH){neckH=n.clientHeight;drawNeck()}}).observe($('neckBox'));
 
 
 // cuadrícula fija: qué cuerda y con qué dedo, en orden
@@ -560,6 +563,7 @@ function idle(){
  $('prog').style.width='0';
  document.querySelectorAll('.tc.on,.tc.done').forEach(b=>b.classList.remove('on','done'));
  const t=document.querySelector('.tc');if(t)t.classList.add('on');
+ $('tl').scrollTo({left:0,behavior:'smooth'});curFi=0;
 }
 
 // ---------- Reproductor ----------
@@ -587,7 +591,7 @@ function schedule(e,when){
  notesOf(e).forEach(n=>pluck(OPEN[n.s]+capo+n.fret,when+n.d,n.v,n.s));
 }
 function ui(e,endT){
- const x=FL[e.fi];
+ const x=FL[e.fi];curFi=e.fi;
  if(beatsMode!==e.m+'|'+(e.m==='rasgueo'?strumPat(e.sec):''))renderBeats(e.m,e.sec);
  document.querySelectorAll('#beats span').forEach((b,i)=>b.classList.toggle('hit',i===e.k));
  document.querySelectorAll('#patg [data-k]').forEach(c=>c.classList.toggle('now',+c.dataset.k===e.k));
@@ -597,25 +601,28 @@ function ui(e,endT){
   $('nowNext').innerHTML=FL[e.fi+1]?'Después: <b>'+esc(FL[e.fi+1].c)+'</b>':'Último acorde';
   const tl=$('tl'),cards=tl.children;
   for(let i=0;i<cards.length;i++){cards[i].classList.toggle('on',i===e.fi);cards[i].classList.toggle('done',i<e.fi)}
-  const c=cards[e.fi];if(c)tl.scrollTo({left:c.offsetLeft-tl.clientWidth/2+c.offsetWidth/2,behavior:'smooth'});
+  const c=cards[e.fi];if(c&&Date.now()>userScroll)tl.scrollTo({left:c.offsetLeft-tl.clientWidth/2+c.offsetWidth/2,behavior:'smooth'});
  }
  notesOf(e).forEach(n=>n.d?setTimeout(()=>hit(n.s,n.f),n.d*1000):hit(n.s,n.f));
  $('prog').style.width=Math.min(100,e.t/endT*100)+'%';
 }
-function stop(){
+let paused=null,curFi=0,userScroll=0;
+function halt(){
  playing=false;clearInterval(tick);tick=null;uiT.forEach(clearTimeout);uiT=[];EV=[];
  if(ctx){SRCS.forEach(x=>{try{if(x._t>ctx.currentTime)x.stop()}catch(e){}});Object.values(RING).forEach(g=>g.gain.setTargetAtTime(0,ctx.currentTime,.05))}
  document.querySelectorAll('#beats .hit,#patg .now').forEach(b=>b.classList.remove('hit','now'));
  $('playBtn').textContent='▶';$('playBtn').setAttribute('aria-label','Tocar');
 }
+function stop(){halt();paused=null}
+function pause(){halt();paused=curFi;$('nowSec').textContent='En pausa · toca ▶ para seguir';}
 function play(fromFi){
- stop();playing=true;$('playBtn').textContent='■';$('playBtn').setAttribute('aria-label','Parar');
+ halt();paused=null;playing=true;$('playBtn').textContent='❚❚';$('playBtn').setAttribute('aria-label','Pausa');
  withSound(()=>{if(!playing)return;
   const {ev,end}=build(fromFi);if(!ev.length){stop();return}
   EV=ev;evPos=0;t0=ctx.currentTime+.2;
   const pump=()=>{const lim=ctx.currentTime+.35;
    while(evPos<EV.length&&t0+EV[evPos].t<lim){const e=EV[evPos++],w=t0+e.t;schedule(e,w);uiT.push(setTimeout(()=>ui(e,end),Math.max(0,(w-ctx.currentTime)*1000)))}
-   if(evPos>=EV.length){clearInterval(tick);tick=null;uiT.push(setTimeout(()=>{if(st.loop&&st.part>=0&&playing)play(0);else{stop();$('prog').style.width='100%'}},(t0+end-ctx.currentTime)*1000+150))}
+   if(evPos>=EV.length){clearInterval(tick);tick=null;uiT.push(setTimeout(()=>{if(st.loop&&st.part>=0&&playing)play(0);else{stop();idle()}},(t0+end-ctx.currentTime)*1000+150))}
    if(uiT.length>200)uiT=uiT.slice(-100);
   };
   pump();tick=setInterval(pump,90);
@@ -753,13 +760,15 @@ document.addEventListener('click',e=>{
  else if(b.dataset.lock!=null){lock=+b.dataset.lock;smooth=null;renderTStr()}
  else if(b.dataset.song)showSong(SONGS.find(s=>s.id===b.dataset.song));
  else if(b.dataset.r!=null)showSong(recent[+b.dataset.r]);
- else if(b.id==='playBtn')playing?stop():play(0);
+ else if(b.id==='playBtn')playing?pause():play(paused??0);
+ else if(b.id==='stopBtn'){stop();idle()}
  else if(b.dataset.part!=null){stop();st.part=+b.dataset.part;renderParts();renderTL();renderMode();idle();snap()}
  else if(b.id==='repBtn'){st.loop=!st.loop;b.classList.toggle('on',st.loop);snap()}
  else if(b.dataset.mode){stop();st.mode=b.dataset.mode;renderTL();renderMode();idle();snap()}
  else if(b.id==='slower'||b.id==='faster'){st.bpm=Math.max(40,Math.min(160,st.bpm+(b.id==='faster'?5:-5)));$('bpmV').textContent=st.bpm;if(playing)play(0);snap()}
  else if(b.dataset.fi!=null){const fi=+b.dataset.fi;
   if(playing){play(fi);return}
+  if(paused!=null)paused=fi;
   const x=FL[fi];setChord(x.c);
   document.querySelectorAll('.tc').forEach((c,i)=>c.classList.toggle('on',i===fi));
   $('nowNext').innerHTML=FL[fi+1]?'Después: <b>'+esc(FL[fi+1].c)+'</b>':'';
