@@ -455,13 +455,14 @@ function flatList(){
 // ---------- Mástil ----------
 const SN=['Mi','La','Re','Sol','Si','Mi'];
 let neckW=0;
+const FCOL={1:'#5ec8ff',2:'#ffd23f',3:'#ff6fa8',4:'#5ee0b5'};
 function drawNeck(){
  const svg=$('neck'),W=svg.clientWidth||360,H=Math.max(110,Math.min(200,svg.clientHeight||170));neckW=W;
  const fr=st.chord?dig(st.chord):null;
  const L=64,R=52,T=18,B=18,sp=(H-T-B)/5,nF=5;
  const on=fr?fr.filter(f=>f>0):[],mx=Math.max(0,...on),base=mx>5?Math.min(...on):1;
- const fw=(W-L-R)/nF,F=fr?fingers(fr):{fing:[],barre:null};
- let s=`<defs><linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5a3826"/><stop offset="1" stop-color="#3e2518"/></linearGradient></defs>`;
+ const fw=(W-L-R)/nF,F=fr?fingers(fr):{fing:[],barre:null},DR=Math.max(9,Math.min(15,sp*.47));
+ let s=`<defs><linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2e1f17"/><stop offset="1" stop-color="#1e140e"/></linearGradient></defs>`;
  s+=`<rect x="${L}" y="${T-12}" width="${W-L-R+8}" height="${H-T-B+24}" rx="6" fill="url(#wood)"/>`;
  s+=`<rect x="${W-R+8}" y="${T-12}" width="${R-8}" height="${H-T-B+24}" rx="10" fill="#e8a75a" opacity=".9"/>`;
  s+=`<circle cx="${W-R+8+(R-8)/2}" cy="${H/2}" r="${(H-T-B)/2-6}" fill="#1a1208" opacity=".85"/>`;
@@ -474,12 +475,12 @@ function drawNeck(){
   s+=`<g class="rh" id="rh${i}"><circle cx="${W-R/2+4}" cy="${y}" r="10" fill="#fff"/><text x="${W-R/2+4}" y="${y+4.5}" font-size="13" font-weight="900" text-anchor="middle" fill="#12172b"></text></g>`;
  }
  if(fr){
-  if(F.barre)s+=`<rect x="${L+(F.barre.f-base+.5)*fw-11}" y="${T+F.barre.a*sp-11}" width="22" height="${(F.barre.b-F.barre.a)*sp+22}" rx="11" fill="#ff8a3d" opacity=".95"/>`;
-  if(F.barre)s+=`<text x="${L+(F.barre.f-base+.5)*fw}" y="${T+F.barre.a*sp+4.5}" font-size="13" font-weight="900" text-anchor="middle" fill="#fff">1</text>`;
+  if(F.barre)s+=`<rect x="${L+(F.barre.f-base+.5)*fw-DR}" y="${T+F.barre.a*sp-DR}" width="${DR*2}" height="${(F.barre.b-F.barre.a)*sp+DR*2}" rx="${DR}" fill="#fff" stroke="${FCOL[1]}" stroke-width="4"/>`;
+  if(F.barre)s+=`<text x="${L+(F.barre.f-base+.5)*fw}" y="${T+F.barre.a*sp+DR*.38}" font-size="${DR+2}" font-weight="900" text-anchor="middle" fill="#12172b">1</text>`;
   fr.forEach((f,i)=>{const y=T+i*sp;
    if(f<0)s+=`<text x="${L-12}" y="${y+5}" font-size="15" font-weight="900" text-anchor="middle" fill="#ff6b6b">×</text>`;
    else if(f===0)s+=`<circle cx="${L-12}" cy="${y}" r="6" fill="none" stroke="#5ee0b5" stroke-width="2.4"/>`;
-   else if(!(F.barre&&f===F.barre.f))s+=`<g class="fdot" id="fd${i}"><circle cx="${L+(f-base+.5)*fw}" cy="${y}" r="12" fill="#ff8a3d" stroke="#fff" stroke-width="2"/><text x="${L+(f-base+.5)*fw}" y="${y+5}" font-size="14" font-weight="900" text-anchor="middle" fill="#fff">${F.fing[i]||''}</text></g>`;
+   else if(!(F.barre&&f===F.barre.f))s+=`<g class="fdot" id="fd${i}"><circle cx="${L+(f-base+.5)*fw}" cy="${y}" r="${DR}" fill="#fff" stroke="${FCOL[F.fing[i]]||'#ff8a3d'}" stroke-width="4"/><text x="${L+(f-base+.5)*fw}" y="${y+DR*.38}" font-size="${DR+2}" font-weight="900" text-anchor="middle" fill="#12172b">${F.fing[i]||''}</text></g>`;
   });
  }
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
